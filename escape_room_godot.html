@@ -1,0 +1,653 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-sans)}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+.app{padding:1.5rem 0;max-width:680px}
+.room{display:none}.room.active{display:block}
+.room-header{margin-bottom:1.5rem}
+.room-badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:3px 10px;border-radius:var(--border-radius-md);margin-bottom:.6rem}
+.rb-purple{background:#EEEDFE;color:#3C3489}
+.rb-teal{background:#E1F5EE;color:#085041}
+.rb-amber{background:#FAEEDA;color:#633806}
+.rb-coral{background:#FAECE7;color:#712B13}
+.rb-gray{background:#F1EFE8;color:#444441}
+.room-num{font-size:12px;color:var(--color-text-secondary);margin-bottom:.3rem;font-weight:500;letter-spacing:.04em;text-transform:uppercase}
+.room-title{font-size:20px;font-weight:500;color:var(--color-text-primary);line-height:1.3;margin-bottom:.4rem}
+.room-desc{font-size:14px;color:var(--color-text-secondary);line-height:1.7}
+.scene-box{background:var(--color-background-secondary);border-radius:var(--border-radius-lg);padding:1rem 1.25rem;margin:1rem 0;font-size:14px;color:var(--color-text-secondary);line-height:1.7;border-left:3px solid #AFA9EC}
+.scene-box strong{color:var(--color-text-primary);font-weight:500}
+.card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1rem 1.25rem;margin-bottom:.75rem}
+.card-t{font-size:14px;font-weight:500;color:var(--color-text-primary);margin-bottom:.5rem;line-height:1.5}
+.opts{display:flex;flex-direction:column;gap:7px;margin-top:.5rem}
+.opt{border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:.65rem .9rem;font-size:14px;color:var(--color-text-primary);cursor:pointer;background:var(--color-background-primary);text-align:left;line-height:1.5;transition:border-color .15s,background .15s;width:100%}
+.opt:hover:not(:disabled){border-color:var(--color-border-secondary);background:var(--color-background-secondary)}
+.opt.correct{border-color:#1D9E75;background:#E1F5EE;color:#085041;cursor:default}
+.opt.wrong{border-color:#D85A30;background:#FAECE7;color:#712B13;cursor:default}
+.opt.missed{border-color:#1D9E75;background:#E1F5EE;color:#085041;cursor:default;opacity:.6}
+.opt:disabled{cursor:default}
+.fb{border-radius:var(--border-radius-md);padding:.9rem 1rem;margin-top:.75rem;font-size:14px;line-height:1.7;display:none}
+.fb.show{display:block}
+.fb-ok{background:#E1F5EE;border:0.5px solid #5DCAA5}
+.fb-no{background:#FAECE7;border:0.5px solid #F0997B}
+.fb-ok .fb-head{font-weight:500;color:#085041;margin-bottom:.3rem}
+.fb-no .fb-head{font-weight:500;color:#712B13;margin-bottom:.3rem}
+.fb-body{color:var(--color-text-primary);font-size:14px;line-height:1.7}
+.fb-extra{margin-top:.6rem;font-size:13px;color:var(--color-text-secondary);border-top:0.5px solid rgba(0,0,0,.08);padding-top:.6rem;line-height:1.7}
+.open-area{margin-top:.75rem}
+.open-inp{width:100%;font-size:14px;padding:.65rem .9rem;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-primary);resize:vertical;min-height:80px;line-height:1.6;font-family:var(--font-sans)}
+.open-inp:focus{outline:none;border-color:#7F77DD}
+.open-inp:disabled{background:var(--color-background-secondary)}
+.open-fb{background:#EEEDFE;border:0.5px solid #AFA9EC;border-radius:var(--border-radius-md);padding:.9rem 1rem;margin-top:.75rem;font-size:14px;line-height:1.7;display:none}
+.open-fb.show{display:block}
+.open-fb .fb-head{font-weight:500;color:#3C3489;margin-bottom:.3rem}
+.btn{display:inline-block;padding:8px 18px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);font-size:14px;cursor:pointer;background:var(--color-background-primary);color:var(--color-text-primary);transition:background .15s;margin-top:.6rem}
+.btn:hover{background:var(--color-background-secondary)}
+.btn-p{background:#EEEDFE;border-color:#AFA9EC;color:#3C3489}
+.btn-p:hover{background:#CECBF6}
+.btn:disabled{opacity:.5;cursor:default}
+.progress-row{display:flex;align-items:center;gap:10px;margin-bottom:1.5rem}
+.prog-dots{display:flex;gap:5px}
+.prog-dot{width:8px;height:8px;border-radius:50%;background:var(--color-background-secondary);border:0.5px solid var(--color-border-secondary);transition:background .3s}
+.prog-dot.done{background:#7F77DD;border-color:#534AB7}
+.prog-dot.active{background:#CECBF6;border-color:#7F77DD}
+.prog-label{font-size:12px;color:var(--color-text-secondary)}
+.lock-row{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--color-text-secondary);margin:.5rem 0}
+.divider{border:none;border-top:0.5px solid var(--color-border-tertiary);margin:1.25rem 0}
+.key-badge{display:inline-flex;align-items:center;gap:5px;background:#FAEEDA;color:#633806;font-size:12px;padding:3px 9px;border-radius:var(--border-radius-md);margin:.15rem}
+.score-panel{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1.5rem 1.25rem;text-align:center;margin-top:1rem}
+.score-big{font-size:44px;font-weight:500;color:var(--color-text-primary);line-height:1}
+.score-sub{font-size:14px;color:var(--color-text-secondary);margin-top:.3rem}
+.score-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:1.1rem}
+.sc{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:.7rem;text-align:center}
+.sc .sn{font-size:20px;font-weight:500;color:var(--color-text-primary)}
+.sc .sl{font-size:12px;color:var(--color-text-secondary);margin-top:2px}
+.score-msg{font-size:14px;line-height:1.6;margin-top:1rem}
+.keys-collected{display:flex;flex-wrap:wrap;gap:5px;margin-top:1rem}
+</style>
+
+<h2 class="sr-only">Escape room didattica: Il Teatro dell'Assurdo e Aspettando Godot di Beckett — 5 stanze con domande, feedback estesi e chiavi da sbloccare</h2>
+
+<div class="app">
+
+<div class="progress-row">
+  <div class="prog-dots" id="prog-dots"></div>
+  <span class="prog-label" id="prog-label">Stanza 1 di 5</span>
+</div>
+
+<div id="keys-bar" style="display:none;margin-bottom:1rem">
+  <span style="font-size:12px;color:var(--color-text-secondary)">Chiavi trovate: </span>
+  <span id="keys-display"></span>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     STANZA 1 — L'ALBERO
+═══════════════════════════════════════════════ -->
+<div id="room-1" class="room active">
+  <div class="room-header">
+    <div class="room-badge rb-purple"><i class="ti ti-door-enter" aria-hidden="true"></i> stanza 1</div>
+    <div class="room-title">La strada. L'albero. L'attesa.</div>
+    <div class="room-desc">Entri in una stanza quasi vuota. Sul fondo: un albero spoglio, una luce grigia. Due figure aspettano. Devi rispondere a tre domande per trovare la prima chiave e aprire la porta.</div>
+  </div>
+
+  <div class="scene-box">
+    <strong>Scena.</strong> «Un luogo di campagna con un albero. Sera.» È tutto ciò che Beckett scrive nelle didascalie di apertura. Nessun nome di città, nessuna data, nessun'altra indicazione. Estragone e Vladimiro sono già lì quando il sipario si alza. Aspettano qualcuno che si chiama Godot.
+  </div>
+
+  <div class="card" id="r1q1">
+    <div class="card-t">1 · Perché la scena quasi vuota — solo un albero e due uomini — è una scelta significativa e non una semplice economia di mezzi?</div>
+    <div class="opts">
+      <button class="opt" onclick="answerMC('r1q1',0,false)">Beckett non aveva budget per un allestimento più ricco</button>
+      <button class="opt" onclick="answerMC('r1q1',1,true)">Il vuoto scenico è il correlativo visivo del vuoto esistenziale — l'assenza di contesto rispecchia l'assenza di senso</button>
+      <button class="opt" onclick="answerMC('r1q1',2,false)">Il minimalismo era semplicemente la moda teatrale degli anni '50</button>
+      <button class="opt" onclick="answerMC('r1q1',3,false)">Beckett voleva che il pubblico si concentrasse solo sui dialoghi, senza distrazioni visive</button>
+    </div>
+    <div class="fb" id="fb-r1q1">
+      <div class="fb-head" id="fbh-r1q1"></div>
+      <div class="fb-body" id="fbb-r1q1"></div>
+      <div class="fb-extra" id="fbe-r1q1"></div>
+    </div>
+  </div>
+
+  <div class="card" id="r1q2">
+    <div class="card-t">2 · L'albero è descritto come un salice piangente senza foglie. Nel secondo atto compare qualche foglia. Cosa suggerisce questo cambiamento minimo?</div>
+    <div class="opts">
+      <button class="opt" onclick="answerMC('r1q2',0,false)">Il tempo è passato e la natura segue il suo corso normale</button>
+      <button class="opt" onclick="answerMC('r1q2',1,false)">Godot ha mandato un segnale: arriverà presto</button>
+      <button class="opt" onclick="answerMC('r1q2',2,true)">Il tempo scorre ma cambia quasi nulla — la variazione è impercettibile, come la vita dei personaggi</button>
+      <button class="opt" onclick="answerMC('r1q2',3,false)">Le foglie simboleggiano la speranza che finalmente si realizzerà</button>
+    </div>
+    <div class="fb" id="fb-r1q2">
+      <div class="fb-head" id="fbh-r1q2"></div>
+      <div class="fb-body" id="fbb-r1q2"></div>
+      <div class="fb-extra" id="fbe-r1q2"></div>
+    </div>
+  </div>
+
+  <div class="card" id="r1q3">
+    <div class="card-t">3 · Beckett scrisse il testo originale in francese (En attendant Godot, 1952), non nella sua lingua madre (l'inglese). Perché questa scelta ha senso per l'opera?</div>
+    <div class="open-area">
+      <textarea class="open-inp" id="inp-r1q3" placeholder="Scrivi la tua riflessione..."></textarea>
+      <button class="btn btn-p" onclick="answerOpen('r1q3')">Rivela il feedback</button>
+    </div>
+    <div class="open-fb" id="ofb-r1q3">
+      <div class="fb-head">Riflessione guidata</div>
+      <div class="fb-body">Scrivere in una lingua straniera costringeva Beckett a una maggiore sobrietà: meno retorica, meno abbellimenti, meno ricorso all'automatismo espressivo della lingua madre. Il risultato è una prosa teatrale scarnita, diretta, quasi brutale nella sua semplicità. In francese si possono dire cose come «on attend» — si aspetta — con una neutralità che l'inglese «we are waiting» rende più personale. Beckett ha detto che scriveva in francese «pour écrire sans style» — per scrivere senza stile. Paradossalmente, questa rinuncia allo stile è diventata il suo stile più riconoscibile.</div>
+      <div class="fb-extra">Beckett tradusse poi il testo in inglese da solo, creando di fatto due versioni originali dell'opera. Le due versioni hanno piccole differenze — alcune battute sono leggermente diverse — e gli studiosi beckettiani le confrontano come se fossero due opere distinte dello stesso autore.</div>
+    </div>
+  </div>
+
+  <div id="r1-unlock" style="display:none">
+    <div class="divider"></div>
+    <div class="lock-row"><i class="ti ti-key" aria-hidden="true"></i> Hai trovato la chiave <strong style="margin-left:4px">La Scena Vuota</strong></div>
+    <button class="btn btn-p" onclick="nextRoom(2)">Apri la prossima stanza →</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     STANZA 2 — POZZO E LUCKY
+═══════════════════════════════════════════════ -->
+<div id="room-2" class="room">
+  <div class="room-header">
+    <div class="room-badge rb-coral"><i class="ti ti-link" aria-hidden="true"></i> stanza 2</div>
+    <div class="room-title">Il padrone e lo schiavo</div>
+    <div class="room-desc">Sul pavimento trovi una corda. Un uomo tiene l'altro al guinzaglio. Per uscire devi capire chi sono davvero Pozzo e Lucky — e cosa rappresentano.</div>
+  </div>
+
+  <div class="scene-box">
+    <strong>Scena.</strong> Pozzo entra trascinando Lucky con una lunga corda. Lucky porta le valigie di Pozzo, il suo sgabello, il suo cappotto, il cesto del picnic. Pozzo mangia, beve, fuma. Lucky aspetta in piedi. Quando Pozzo gli ordina di pensare, Lucky pronuncia un monologo delirante e ininterrotto di oltre tre minuti — il più lungo della pièce.
+  </div>
+
+  <div class="card" id="r2q1">
+    <div class="card-t">4 · Il monologo di Lucky è caotico, pieno di ripetizioni e frasi interrotte. Cosa comunica questa forma frammentata?</div>
+    <div class="opts">
+      <button class="opt" onclick="answerMC('r2q1',0,false)">Lucky è semplicemente pazzo — il monologo non ha significato</button>
+      <button class="opt" onclick="answerMC('r2q1',1,true)">Il pensiero umano, privato di libertà e dignità, si riduce a frammenti incapaci di costruire senso</button>
+      <button class="opt" onclick="answerMC('r2q1',2,false)">Beckett vuole mostrare che Lucky è più intelligente di Pozzo, ma non riesce a esprimersi</button>
+      <button class="opt" onclick="answerMC('r2q1',3,false)">Il monologo è una parodia del linguaggio filosofico accademico, senza altri significati</button>
+    </div>
+    <div class="fb" id="fb-r2q1">
+      <div class="fb-head" id="fbh-r2q1"></div>
+      <div class="fb-body" id="fbb-r2q1"></div>
+      <div class="fb-extra" id="fbe-r2q1"></div>
+    </div>
+  </div>
+
+  <div class="card" id="r2q2">
+    <div class="card-t">5 · Nel secondo atto Pozzo è diventato cieco e Lucky muto. Come cambia il significato della loro relazione?</div>
+    <div class="opts">
+      <button class="opt" onclick="answerMC('r2q2',0,false)">La relazione si rovescia: ora è Lucky a dominare Pozzo</button>
+      <button class="opt" onclick="answerMC('r2q2',1,false)">I due si separano finalmente, dimostrando che la liberazione è possibile</button>
+      <button class="opt" onclick="answerMC('r2q2',2,true)">La dipendenza reciproca si approfondisce: entrambi sono più menomati ma restano legati — la corda rimane</button>
+      <button class="opt" onclick="answerMC('r2q2',3,false)">Il deterioramento fisico è solo un espediente drammatico per accelerare il finale</button>
+    </div>
+    <div class="fb" id="fb-r2q2">
+      <div class="fb-head" id="fbh-r2q2"></div>
+      <div class="fb-body" id="fbb-r2q2"></div>
+      <div class="fb-extra" id="fbe-r2q2"></div>
+    </div>
+  </div>
+
+  <div class="card" id="r2q3">
+    <div class="card-t">6 · Molti critici leggono Pozzo e Lucky come una coppia allegoria del rapporto tra chi detiene il potere e chi subisce il lavoro. Sei d'accordo? Questa lettura esaurisce il significato della coppia?</div>
+    <div class="open-area">
+      <textarea class="open-inp" id="inp-r2q3" placeholder="Scrivi la tua analisi..."></textarea>
+      <button class="btn btn-p" onclick="answerOpen('r2q3')">Rivela il feedback</button>
+    </div>
+    <div class="open-fb" id="ofb-r2q3">
+      <div class="fb-head">Riflessione guidata</div>
+      <div class="fb-body">La lettura marxista (Pozzo = borghesia, Lucky = proletariato) è suggestiva ma parziale. Beckett stesso si mostrò sempre resistente alle letture univoche. La coppia funziona anche come: dipendenza psicologica (nessuno dei due riesce a separarsi davvero); corpo e mente (Pozzo fisico e volgare, Lucky intellettuale ridotto a strumento); colonizzatore e colonizzato (Beckett, irlandese, scriveva in una lingua dell'ex colonizzatore). La ricchezza del testo sta proprio nell'impossibilità di ridurlo a una sola chiave interpretativa.</div>
+      <div class="fb-extra">Il nome «Lucky» — fortunato — è una delle ironie più crudeli dell'opera. Lucky un tempo era in grado di danzare, pensare, recitare poesie: Pozzo ce lo dice quasi con nostalgia. La «fortuna» di Lucky è quella di chi ha ricevuto doni che gli sono stati progressivamente tolti.</div>
+    </div>
+  </div>
+
+  <div id="r2-unlock" style="display:none">
+    <div class="divider"></div>
+    <div class="lock-row"><i class="ti ti-key" aria-hidden="true"></i> Hai trovato la chiave <strong style="margin-left:4px">La Corda</strong></div>
+    <button class="btn btn-p" onclick="nextRoom(3)">Apri la prossima stanza →</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     STANZA 3 — IL LINGUAGGIO
+═══════════════════════════════════════════════ -->
+<div id="room-3" class="room">
+  <div class="room-header">
+    <div class="room-badge rb-teal"><i class="ti ti-message-circle" aria-hidden="true"></i> stanza 3</div>
+    <div class="room-title">Le parole che non servono</div>
+    <div class="room-desc">Le pareti sono coperte di dialoghi. Alcune frasi si ripetono. Altre si contraddicono. Il linguaggio in questa stanza non spiega nulla — ma dice tutto.</div>
+  </div>
+
+  <div class="scene-box">
+    <strong>Dal testo.</strong> <br>
+    ESTRAGONE: Andiamocene.<br>
+    VLADIMIRO: Non possiamo.<br>
+    ESTRAGONE: Perché no?<br>
+    VLADIMIRO: Aspettiamo Godot.<br>
+    <em>(Silenzio)</em><br>
+    ESTRAGONE: Già.<br><br>
+    Questa sequenza — o varianti di essa — si ripete più volte nel corso dei due atti.
+  </div>
+
+  <div class="card" id="r3q1">
+    <div class="card-t">7 · Il dialogo circolare — stessi scambi che si ripetono quasi identici — è una caratteristica del Teatro dell'Assurdo. Quale funzione ha in scena?</div>
+    <div class="opts">
+      <button class="opt" onclick="answerMC('r3q1',0,false)">Beckett dimenticò di scrivere altri dialoghi e riciclò le stesse battute</button>
+      <button class="opt" onclick="answerMC('r3q1',1,false)">La ripetizione serve a far memorizzare le battute chiave al pubblico</button>
+      <button class="opt" onclick="answerMC('r3q1',2,true)">La circolarità mima il tempo che non avanza — il linguaggio, come i personaggi, gira su se stesso senza progredire</button>
+      <button class="opt" onclick="answerMC('r3q1',3,false)">Le ripetizioni servono a mostrare che i personaggi hanno problemi di memoria</button>
+    </div>
+    <div class="fb" id="fb-r3q1">
+      <div class="fb-head" id="fbh-r3q1"></div>
+      <div class="fb-body" id="fbb-r3q1"></div>
+      <div class="fb-extra" id="fbe-r3q1"></div>
+    </div>
+  </div>
+
+  <div class="card" id="r3q2">
+    <div class="card-t">8 · Estragone e Vladimiro usano il linguaggio anche per riempire il silenzio e «passare il tempo». In che senso questo è tragico?</div>
+    <div class="opts">
+      <button class="opt" onclick="answerMC('r3q2',0,false)">È tragico perché parlare è stancante e i personaggi si esauriscono</button>
+      <button class="opt" onclick="answerMC('r3q2',1,true)">Il linguaggio, che dovrebbe comunicare e costruire senso, viene ridotto a passatempo — rivela la sua incapacità di colmare il vuoto esistenziale</button>
+      <button class="opt" onclick="answerMC('r3q2',2,false)">È tragico solo dal punto di vista comico: il pubblico ride e poi si vergogna di aver riso</button>
+      <button class="opt" onclick="answerMC('r3q2',3,false)">Non è tragico: il linguaggio come gioco è una forma di libertà e non di degradazione</button>
+    </div>
+    <div class="fb" id="fb-r3q2">
+      <div class="fb-head" id="fbh-r3q2"></div>
+      <div class="fb-body" id="fbb-r3q2"></div>
+      <div class="fb-extra" id="fbe-r3q2"></div>
+    </div>
+  </div>
+
+  <div class="card" id="r3q3">
+    <div class="card-t">9 · Martin Esslin, critico che coniò il termine «Teatro dell'Assurdo», includeva Beckett, Ionesco, Pinter, Adamov. Cosa accomuna questi autori rispetto al linguaggio teatrale tradizionale?</div>
+    <div class="open-area">
+      <textarea class="open-inp" id="inp-r3q3" placeholder="Scrivi la tua risposta..."></textarea>
+      <button class="btn btn-p" onclick="answerOpen('r3q3')">Rivela il feedback</button>
+    </div>
+    <div class="open-fb" id="ofb-r3q3">
+      <div class="fb-head">Riflessione guidata</div>
+      <div class="fb-body">Il teatro tradizionale usa il linguaggio per costruire: esporre la psicologia dei personaggi, far avanzare la trama, rivelare informazioni. Nel Teatro dell'Assurdo il linguaggio fa il contrario: cela più che rivela, circola senza avanzare, tradisce la comunicazione. I personaggi parlano ma non si capiscono — o si capiscono troppo bene e questo non cambia nulla. La forma stessa del dialogo diventa il messaggio: la comunicazione è in crisi, non solo i contenuti di ciò che si dice.</div>
+      <div class="fb-extra">Esslin pubblicò il suo saggio nel 1961, nove anni dopo il debutto di Godot. Il «Teatro dell'Assurdo» è una categoria critica inventata a posteriori — Beckett, Ionesco e Pinter non si consideravano parte dello stesso movimento e talvolta protestarono contro l'etichetta. Come tutte le categorie critiche, semplifica per rendere comprensibile.</div>
+    </div>
+  </div>
+
+  <div id="r3-unlock" style="display:none">
+    <div class="divider"></div>
+    <div class="lock-row"><i class="ti ti-key" aria-hidden="true"></i> Hai trovato la chiave <strong style="margin-left:4px">Il Silenzio</strong></div>
+    <button class="btn btn-p" onclick="nextRoom(4)">Apri la prossima stanza →</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     STANZA 4 — GODOT
+═══════════════════════════════════════════════ -->
+<div id="room-4" class="room">
+  <div class="room-header">
+    <div class="room-badge rb-amber"><i class="ti ti-question-mark" aria-hidden="true"></i> stanza 4</div>
+    <div class="room-title">Chi è Godot?</div>
+    <div class="room-desc">Al centro della stanza c'è una porta chiusa a chiave. La chiave non si trova — e forse non è mai esistita. Devi affrontare la domanda che nessun critico ha mai risolto.</div>
+  </div>
+
+  <div class="scene-box">
+    <strong>Da un'intervista a Beckett.</strong> Quando il regista americano Alan Schneider gli chiese direttamente «Chi è Godot?», Beckett rispose: «Se lo sapessi, lo avrei detto nel testo.»
+  </div>
+
+  <div class="card" id="r4q1">
+    <div class="card-t">10 · Molti lettori hanno interpretato Godot come Dio (God in inglese + suffisso francese). Beckett ha sempre rifiutato questa lettura. Perché potrebbe essere sbagliata — e perché potrebbe non esserlo del tutto?</div>
+    <div class="opts">
+      <button class="opt" onclick="answerMC('r4q1',0,false)">È sbagliata perché Beckett era ateo e non si interessava di religione</button>
+      <button class="opt" onclick="answerMC('r4q1',1,false)">È corretta: Godot è sicuramente Dio, e l'opera è una critica alla religione</button>
+      <button class="opt" onclick="answerMC('r4q1',2,true)">Ridurre Godot a Dio impoverisce il testo: ma l'eco del nome e l'attesa messianica rendono la lettura religiosa parte del significato, non tutto il significato</button>
+      <button class="opt" onclick="answerMC('r4q1',3,false)">Non ha senso chiedersi chi sia Godot: l'opera vuole deliberatamente non avere significato</button>
+    </div>
+    <div class="fb" id="fb-r4q1">
+      <div class="fb-head" id="fbh-r4q1"></div>
+      <div class="fb-body" id="fbb-r4q1"></div>
+      <div class="fb-extra" id="fbe-r4q1"></div>
+    </div>
+  </div>
+
+  <div class="card" id="r4q2">
+    <div class="card-t">11 · Godot non arriva mai. Eppure i protagonisti continuano ad aspettarlo. Cosa rende questa attesa una metafora efficace della condizione umana?</div>
+    <div class="opts">
+      <button class="opt" onclick="answerMC('r4q2',0,false)">Gli esseri umani aspettano sempre qualcosa di concreto: un treno, una lettera, una risposta</button>
+      <button class="opt" onclick="answerMC('r4q2',1,true)">Gli esseri umani strutturano la propria vita intorno a qualcosa che dà senso al presente — e spesso quell'attesa diventa essa stessa la vita</button>
+      <button class="opt" onclick="answerMC('r4q2',2,false)">La metafora funziona solo in un contesto post-bellico: oggi non è più rilevante</button>
+      <button class="opt" onclick="answerMC('r4q2',3,false)">Non è una metafora: Beckett descrive letteralmente due vagabondi in attesa di un appuntamento</button>
+    </div>
+    <div class="fb" id="fb-r4q2">
+      <div class="fb-head" id="fbh-r4q2"></div>
+      <div class="fb-body" id="fbb-r4q2"></div>
+      <div class="fb-extra" id="fbe-r4q2"></div>
+    </div>
+  </div>
+
+  <div class="card" id="r4q3">
+    <div class="card-t">12 · Nel tuo dibattito avete discusso di «Godot» come simbolo. Quale interpretazione ti ha convinto di più — e quale ti ha convinto di meno? Perché?</div>
+    <div class="open-area">
+      <textarea class="open-inp" id="inp-r4q3" placeholder="Scrivi la tua risposta personale..."></textarea>
+      <button class="btn btn-p" onclick="answerOpen('r4q3')">Rivela il feedback</button>
+    </div>
+    <div class="open-fb" id="ofb-r4q3">
+      <div class="fb-head">Riflessione guidata</div>
+      <div class="fb-body">Non esiste una risposta sbagliata a questa domanda — ma esistono risposte più argomentate di altre. Le interpretazioni più ricorrenti: Dio o la salvezza religiosa; la morte (si aspetta sempre, ma non si sa quando arriverà); il senso dell'esistenza; un'ideologia politica messianica; la persona amata; il successo professionale. La domanda critica da porsi davanti a ciascuna è: questa lettura è coerente con tutti gli elementi del testo, o spiega solo alcuni? E soprattutto: la molteplicità delle interpretazioni possibili è un difetto dell'opera o la sua forza?</div>
+      <div class="fb-extra">La produzione dell'opera più famosa della storia — quella che nel 1953 al Théâtre de Babylone a Parigi era considerata incomprensibile — fu inizialmente rifiutata da decine di teatri. Oggi «Aspettando Godot» è stata messa in scena in quasi ogni paese del mondo, incluse le prigioni (la più famosa: San Quintino, California, 1957 — i detenuti la capirono immediatamente).</div>
+    </div>
+  </div>
+
+  <div id="r4-unlock" style="display:none">
+    <div class="divider"></div>
+    <div class="lock-row"><i class="ti ti-key" aria-hidden="true"></i> Hai trovato la chiave <strong style="margin-left:4px">La Domanda Senza Risposta</strong></div>
+    <button class="btn btn-p" onclick="nextRoom(5)">Apri la stanza finale →</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     STANZA 5 — IL FINALE
+═══════════════════════════════════════════════ -->
+<div id="room-5" class="room">
+  <div class="room-header">
+    <div class="room-badge rb-gray"><i class="ti ti-door-exit" aria-hidden="true"></i> stanza finale</div>
+    <div class="room-title">«Andiamo?» — «Sì, andiamo.»</div>
+    <div class="room-desc">Siamo all'ultima stanza. Le due ultime righe dell'opera. Hai quattro domande da rispondere — e poi sei libero di uscire. O di restare.</div>
+  </div>
+
+  <div class="scene-box">
+    <strong>Fine del secondo atto.</strong><br>
+    VLADIMIRO: Allora, andiamo?<br>
+    ESTRAGONE: Sì, andiamo.<br>
+    <em>(Non si muovono.)</em><br>
+    Cala il sipario.
+  </div>
+
+  <div class="card" id="r5q1">
+    <div class="card-t">13 · «Sì, andiamo» — e poi non si muovono. Qual è l'effetto di questa didascalia finale sulla ricezione del testo?</div>
+    <div class="opts">
+      <button class="opt" onclick="answerMC('r5q1',0,false)">Crea suspense: il pubblico si chiede dove andranno</button>
+      <button class="opt" onclick="answerMC('r5q1',1,true)">La contraddizione tra parola e azione cristallizza il tema centrale: il dire non coincide con il fare, la volontà non produce movimento</button>
+      <button class="opt" onclick="answerMC('r5q1',2,false)">È una svista di Beckett: probabilmente intendeva che i personaggi uscissero di scena</button>
+      <button class="opt" onclick="answerMC('r5q1',3,false)">Serve a indicare che i due sono paralizzati dalla paura di Godot</button>
+    </div>
+    <div class="fb" id="fb-r5q1">
+      <div class="fb-head" id="fbh-r5q1"></div>
+      <div class="fb-body" id="fbb-r5q1"></div>
+      <div class="fb-extra" id="fbe-r5q1"></div>
+    </div>
+  </div>
+
+  <div class="card" id="r5q2">
+    <div class="card-t">14 · Il finale del secondo atto è quasi identico a quello del primo. Cosa produce questa struttura circolare sull'intera opera?</div>
+    <div class="opts">
+      <button class="opt" onclick="answerMC('r5q2',0,false)">Suggerisce che il dramma avrà un terzo atto in cui qualcosa finalmente cambia</button>
+      <button class="opt" onclick="answerMC('r5q2',1,false)">È un errore narrativo: il finale dovrebbe essere diverso per soddisfare le aspettative del pubblico</button>
+      <button class="opt" onclick="answerMC('r5q2',2,true)">La struttura ciclica trasforma il tempo teatrale in un tempo senza uscita — il pubblico percepisce che questo potrebbe ripetersi all'infinito</button>
+      <button class="opt" onclick="answerMC('r5q2',3,false)">Beckett usava la ripetizione per ragioni musicali: l'opera funziona come una composizione con ritornello</button>
+    </div>
+    <div class="fb" id="fb-r5q2">
+      <div class="fb-head" id="fbh-r5q2"></div>
+      <div class="fb-body" id="fbb-r5q2"></div>
+      <div class="fb-extra" id="fbe-r5q2"></div>
+    </div>
+  </div>
+
+  <div class="card" id="r5q3">
+    <div class="card-t">15 · Vero o falso: Godot è un dramma pessimista perché non offre nessuna via d'uscita e nessun messaggio positivo.</div>
+    <div class="opts">
+      <button class="opt" onclick="answerMC('r5q3',0,false)">Vero: non c'è speranza, non c'è redenzione, non c'è evoluzione dei personaggi</button>
+      <button class="opt" onclick="answerMC('r5q3',1,true)">Falso: il fatto stesso che i due continuino ad aspettare, a parlare, a resistere è una forma di affermazione vitale — «bisogna immaginare Estragone felice»</button>
+    </div>
+    <div class="fb" id="fb-r5q3">
+      <div class="fb-head" id="fbh-r5q3"></div>
+      <div class="fb-body" id="fbb-r5q3"></div>
+      <div class="fb-extra" id="fbe-r5q3"></div>
+    </div>
+  </div>
+
+  <div class="card" id="r5q4">
+    <div class="card-t">16 · Domanda finale. Dopo tutto il dibattito e questa attività: cos'è — per te — Godot? Non la risposta «giusta», ma la tua.</div>
+    <div class="open-area">
+      <textarea class="open-inp" id="inp-r5q4" placeholder="Scrivi la tua risposta personale — non esiste una risposta sbagliata."></textarea>
+      <button class="btn btn-p" onclick="answerOpen('r5q4')">Completa l'escape room</button>
+    </div>
+    <div class="open-fb" id="ofb-r5q4">
+      <div class="fb-head">Sei uscito dalla stanza.</div>
+      <div class="fb-body">Qualunque cosa tu abbia scritto — se l'hai scritta davvero, cercando le tue parole — hai fatto esattamente quello che Beckett chiedeva al suo pubblico: sostare nell'incertezza senza risolverla frettolosamente. L'opera non insegna una risposta. Insegna una postura: quella di chi aspetta con gli occhi aperti, consapevole che l'attesa stessa è già la vita.<br><br>«Non c'è da fare» è la prima battuta dell'opera. Ma i due parlano, pensano, ridono, litigano, si aiutano. Fanno molte cose, in realtà. Solo non quella che si aspetterebbero di fare.</div>
+      <div class="fb-extra">Beckett vinse il Premio Nobel per la Letteratura nel 1969. Non andò a Stoccolma a ritirarlo. Mandò un breve messaggio.</div>
+    </div>
+  </div>
+
+  <div id="r5-unlock" style="display:none">
+    <div class="divider"></div>
+    <button class="btn btn-p" onclick="showFinal()">Vedi il riepilogo finale →</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     RIEPILOGO FINALE
+═══════════════════════════════════════════════ -->
+<div id="room-final" class="room">
+  <div class="room-header">
+    <div class="room-badge rb-purple"><i class="ti ti-trophy" aria-hidden="true"></i> completato</div>
+    <div class="room-title">Sei uscito dalla stanza dell'assurdo</div>
+  </div>
+  <div class="score-panel">
+    <div class="score-big" id="final-pct">—</div>
+    <div class="score-sub" id="final-sub">domande a risposta chiusa</div>
+    <div class="score-grid">
+      <div class="sc"><div class="sn" id="fn-correct">—</div><div class="sl">corrette</div></div>
+      <div class="sc"><div class="sn" id="fn-open">5</div><div class="sl">riflessioni aperte</div></div>
+      <div class="sc"><div class="sn" id="fn-keys">—</div><div class="sl">chiavi trovate</div></div>
+    </div>
+    <div class="score-msg" id="final-msg"></div>
+  </div>
+  <div style="margin-top:1rem">
+    <p style="font-size:13px;color:var(--color-text-secondary);margin-bottom:.75rem">Chiavi raccolte:</p>
+    <div class="keys-collected" id="final-keys"></div>
+  </div>
+  <div style="margin-top:1.25rem;display:flex;gap:8px;flex-wrap:wrap">
+    <button class="btn btn-p" onclick="sendPrompt('Voglio approfondire il Teatro dell\'Assurdo e Aspettando Godot: quali altre opere e autori dovrei leggere dopo Beckett?')">Approfondisci con Claude ↗</button>
+    <button class="btn" onclick="restartGame()">Ricomincia</button>
+  </div>
+</div>
+
+</div>
+
+<script>
+const ROOMS = 5;
+let currentRoom = 1;
+let score = 0;
+let totalMC = 0;
+let keysFound = [];
+let roomProgress = {};
+let roomMCAnswered = {};
+let roomOpenAnswered = {};
+let roomMCCorrect = {};
+
+const KEYS = ['La Scena Vuota','La Corda','Il Silenzio','La Domanda Senza Risposta','Libertà'];
+
+function initDots(){
+  const d = document.getElementById('prog-dots');
+  d.innerHTML='';
+  for(let i=1;i<=ROOMS;i++){
+    const dot = document.createElement('div');
+    dot.className='prog-dot'+(i===1?' active':'');
+    dot.id='dot-'+i;
+    d.appendChild(dot);
+  }
+}
+initDots();
+
+function updateDots(){
+  for(let i=1;i<=ROOMS;i++){
+    const dot=document.getElementById('dot-'+i);
+    if(!dot) continue;
+    dot.className='prog-dot'+(i<currentRoom?' done':i===currentRoom?' active':'');
+  }
+  document.getElementById('prog-label').textContent='Stanza '+currentRoom+' di '+ROOMS;
+}
+
+const MC_DATA = {
+  'r1q1':{cor:1,
+    ok:'Esatto. Il vuoto scenico non è povertà di mezzi: è poetica. Beckett rimuove tutto il superfluo — scenografie, costumi elaborati, contesto storico — per isolare l\'essenziale: due esseri umani e il tempo che passa. Il palco spoglio è già un\'affermazione filosofica prima che cada una singola battuta.',
+    no:'Sbagliato. Il minimalismo di Beckett è una scelta estetica e filosofica precisa, non una limitazione economica. La scena vuota è il correlativo visivo del vuoto esistenziale al centro dell\'opera.',
+    ex:'La tradizione teatrale europea aveva costruito per secoli scenografie elaborate come segno di serietà artistica. Beckett la rovescia: più si toglie, più emerge l\'essenziale. Questa intuizione influenzerà tutto il teatro del secondo Novecento, dal teatro povero di Grotowski al teatro fisico contemporaneo.'},
+  'r1q2':{cor:2,
+    ok:'Corretto. Le foglie del secondo atto sono la sola variazione scenica visibile tra i due atti. È minuscola — quasi niente — e tuttavia è l\'unica prova che il tempo sia davvero passato. Beckett segnala che qualcosa cambia, ma così poco da rendere il cambiamento quasi irrilevante. È il tempo biologico (la natura) che avanza mentre quello esistenziale dei protagonisti resta fermo.',
+    no:'Non esattamente. Le foglie non annunciano Godot né mostrano un ritorno alla normalità. Segnalano che il tempo passa — ma in modo quasi impercettibile, come la vita dei personaggi.',
+    ex:'In molte produzioni dell\'opera il cambio delle foglie viene enfatizzato con l\'illuminazione o con un momento di silenzio. In altre viene quasi nascosto. La scelta registica su questo dettaglio rivela molto dell\'interpretazione complessiva dell\'opera.'},
+  'r2q1':{cor:1,
+    ok:'Giusto. Il monologo di Lucky è la resa più potente di questo tema: un uomo di grande intelletto, ridotto a strumento, produce un pensiero che ha ancora lampi di brillantezza (si possono riconoscere riferimenti filosofici reali) ma non riesce a costruire coerenza. La frammentazione è la forma del degrado — non una forma arbitraria.',
+    no:'Sbagliato. Il monologo non è privo di senso: contiene riferimenti riconoscibili alla teologia, alla filosofia, alle scienze. Ma questi frammenti non si uniscono in un discorso coerente — è il pensiero stesso che si è frantumato sotto il peso della servitù.',
+    ex:'Il titolo del monologo — che Pozzo chiama «il pensiero» — è già una provocazione: questo sarebbe il pensiero umano? Ma è anche una domanda seria: cosa rimane del pensiero quando viene privato di libertà, dignità, interlocutori? Lucky pensa quando gliene viene dato il permesso. Il pensiero su ordinazione.'},
+  'r2q2':{cor:2,
+    ok:'Esatto. Pozzo cieco e Lucky muto sono più dipendenti l\'uno dall\'altro di prima, non meno. Nessun deterioramento li separa. La corda è ancora lì. Questo è uno dei punti più crudeli dell\'opera: anche nella menomazione, la struttura di potere non crolla — si adatta.',
+    no:'Sbagliato. Nel secondo atto la dipendenza si approfondisce. Entrambi sono più limitati, ma la struttura della relazione — il padrone che trascina lo schiavo — rimane intatta. Beckett suggerisce che le relazioni di potere non si sciolgono con il deterioramento fisico.',
+    ex:'C\'è una lettura che vede Pozzo e Lucky come due facce della stessa persona: il corpo che comanda e la mente che obbedisce, o viceversa. Nel secondo atto entrambe le facoltà sono menomazioni — la vista del corpo, la parola della mente — come se l\'intera persona stesse cedendo.'},
+  'r3q1':{cor:2,
+    ok:'Corretto. Il dialogo circolare è la struttura che mima il contenuto: se il tempo non avanza, il linguaggio non avanza. La forma diventa il messaggio. Quando le stesse battute si ripetono quasi identiche nel secondo atto, il pubblico percepisce visceralmente il senso di un\'esistenza che gira su se stessa.',
+    no:'Sbagliato. La circolarità è una scelta precisa di Beckett. La ripetizione non è una svista né un espediente mnemonico: è la forma stessa dell\'opera, che mima il contenuto — il tempo che non avanza, la vita che gira in tondo.',
+    ex:'Il teatro classico era costruito sul modello dell\'azione drammatica aristotelica: esposizione, svolgimento, catastrofe o risoluzione. Ogni battuta dovrebbe avanzare la trama. Beckett rompe questo contratto con il pubblico: la battuta che segue potrebbe essere la stessa della precedente. È teatralmente rivoluzionario.'},
+  'r3q2':{cor:1,
+    ok:'Esatto. «Cosa fare?» è la domanda che ritorna. E la risposta è: parlare. Ma parlare per cosa? Per non stare in silenzio. Il linguaggio viene svuotato della sua funzione principale — comunicare, costruire relazioni, creare senso — e diventa un modo per occupare il tempo vuoto. È una degradazione profonda, anche se spesso comica nella forma.',
+    no:'Parzialmente corretto, ma la risposta più precisa è la seconda. Il riso del pubblico davanti alle battute di Estragone e Vladimiro è reale — e subito dopo diventa imbarazzante. Ma la tragicità sta soprattutto nello svuotamento del linguaggio come strumento di senso.',
+    ex:'Harold Pinter, uno degli autori che Esslin include nel Teatro dell\'Assurdo, svilupperà questa intuizione nel senso opposto: nei suoi testi il linguaggio viene usato per nascondere, minacciare, manipolare — ma è ancora potente. In Beckett il linguaggio ha perso anche questa forza: è diventato irrilevante.'},
+  'r4q1':{cor:2,
+    ok:'Esatto. La lettura God+ot è seducente e parzialmente fondata: il nome risuona, l\'attesa ha caratteri messianici, il messaggero ha l\'aria di un angelo. Ma se Godot fosse solo Dio, l\'opera sarebbe un pamphlet religioso — e non è questo. La grandezza del testo è che Godot può essere Dio, la morte, il senso, la salvezza politica, la persona amata — e che tutte queste letture sono vere contemporaneamente.',
+    no:'Nessuna risposta è completamente sbagliata qui, ma la più sfumata è la terza. La lettura religiosa non va né accettata né rifiutata in blocco: va tenuta come una delle possibilità, non come l\'unica.',
+    ex:'Una delle curiosità filologiche: in francese il nome «Godot» non risuona necessariamente come «God» — è l\'orecchio anglofono che fa questo collegamento. Beckett scrisse in francese, dove l\'eco è meno immediata. Eppure Beckett stesso, pur rifiutando la lettura God, non ha mai proposto un\'alternativa. Il silenzio sulla questione è parte del testo.'},
+  'r4q2':{cor:1,
+    ok:'Corretto. L\'attesa è la struttura profonda dell\'esperienza umana: si aspetta la domenica, le vacanze, la laurea, il lavoro giusto, la persona giusta, la morte. Ognuna di queste attese organizza il presente — ma spesso ci accorgiamo tardi che il presente è già passato mentre aspettavamo. Beckett lo dice con crudeltà: «il tempo sarebbe passato lo stesso» con o senza Godot.',
+    no:'Sbagliato. La metafora dell\'attesa non è legata a un\'epoca specifica — è strutturale all\'esperienza umana. Beckett scrive nel dopoguerra, ma il tema dell\'attesa come forma di vita è eterno.',
+    ex:'Beckett era vicino a Camus, che ne «Il mito di Sisifo» aveva scritto: «Bisogna immaginare Sisifo felice». Entrambi affrontano la stessa domanda — come vivere in un mondo privo di senso garantito — ma con risposte diverse. Camus propone la rivolta; Beckett propone qualcosa di meno eroico e forse più realistico: la persistenza.'},
+  'r5q1':{cor:1,
+    ok:'Esatto. La didascalia finale — «Non si muovono» — è forse la più potente dell\'intera storia del teatro. Le parole dicono «andiamo», il corpo dice «no». Questo scarto tra intenzione e azione, tra linguaggio e realtà, tra volontà e movimento è il tema dell\'opera condensato in tre parole di didascalia. Molti registi la considerano la battuta più importante di tutto il testo.',
+    no:'Sbagliato. La didascalia è perfettamente intenzionale — è la cristallizzazione finale del tema centrale dell\'opera. Non crea suspense: chiude un cerchio.',
+    ex:'Questa struttura — «diciamo X, facciamo il contrario» — ritorna in tutta l\'opera. «Andiamo lontano da qui» — e restano. «Non parliamo più di questo» — e continuano a parlarne. «Proviamo ad impiccarci» — e non ci riescono. Il corpo e le parole dei personaggi sembrano operare su piani separati.'},
+  'r5q2':{cor:2,
+    ok:'Corretto. La struttura a due atti quasi speculari è una delle scelte formali più coraggiose dell\'opera. Non si tratta di ripetizione per pigrizia: si tratta di costruire nell\'esperienza del pubblico la sensazione concreta di un tempo che non avanza. Chi guarda il secondo atto con la memoria del primo percepisce lo scarto — e quasi niente è cambiato.',
+    no:'Sbagliato. La struttura circolare è una scelta formale precisa e deliberata. Il teatro tradizionale promette un finale diverso dall\'inizio: Beckett rompe questa promessa. Non è un errore narrativo — è la narrativa stessa.',
+    ex:'Beckett controllava maniacalmente le produzioni delle sue opere. Quando i registi cambiavano anche piccoli dettagli — fondali, costumi, movimenti — protestava o ritirava i diritti. La struttura circolare era per lui inviolabile: cambiare il finale avrebbe tradito l\'intera opera.'},
+  'r5q3':{cor:1,
+    ok:'Giusto. Il pessimismo di Godot è reale ma non totale. I due continuano ad aspettare — e continuare è già una forma di resistenza. Parlano, si aiutano, litigano e si riconciliano. C\'è persino umorismo: battute comiche, lazzi da clown. Beckett stesso era vicino all\'idea di Camus che «bisogna immaginare Sisifo felice». Non c\'è redenzione, ma c\'è persistenza — e la persistenza ha un suo valore.',
+    no:'Non è così semplice. Beckett non è solo pessimismo: i personaggi resistono, si aiutano, continuano. Il fatto che non ci sia soluzione non significa che non ci sia vita. Il dramma è anche comico — e la commedia è affermazione, anche quando ride del tragico.',
+    ex:'Il sottotitolo dell\'opera è «une pièce en deux actes» — un dramma in due atti. Non «tragedia». Non «dramma». Pièce è neutro, quasi schivo. Come tutto in Beckett, anche l\'etichetta del genere è tenuta aperta.'}
+};
+
+function answerMC(qid, idx, isCor){
+  const card = document.getElementById(qid);
+  if(!card) return;
+  const opts = card.querySelectorAll('.opt');
+  opts.forEach(o=>o.disabled=true);
+  const data = MC_DATA[qid];
+  if(!data) return;
+  const corIdx = data.cor;
+  opts[idx].classList.add(isCor?'correct':'wrong');
+  if(!isCor) opts[corIdx].classList.add('missed');
+  const fb = document.getElementById('fb-'+qid);
+  const fbh = document.getElementById('fbh-'+qid);
+  const fbb = document.getElementById('fbb-'+qid);
+  const fbe = document.getElementById('fbe-'+qid);
+  fb.className='fb show '+(isCor?'fb-ok':'fb-no');
+  fbh.textContent = isCor?'Corretto':'Non esattamente';
+  fbb.textContent = isCor?data.ok:data.no;
+  if(data.ex){ fbe.textContent=data.ex; fbe.style.display='block'; }
+  totalMC++;
+  if(isCor) score++;
+  const room = parseInt(qid.replace('r','').split('q')[0]);
+  if(!roomMCAnswered[room]) roomMCAnswered[room]=0;
+  roomMCAnswered[room]++;
+  if(!roomMCCorrect[room]) roomMCCorrect[room]=0;
+  if(isCor) roomMCCorrect[room]++;
+  checkRoomProgress(room);
+}
+
+function answerOpen(qid){
+  const inp = document.getElementById('inp-'+qid);
+  if(!inp) return;
+  const val = inp.value.trim();
+  if(!val) return;
+  inp.disabled=true;
+  const btn = inp.parentNode.querySelector('.btn');
+  if(btn) btn.disabled=true;
+  const fb = document.getElementById('ofb-'+qid);
+  if(fb) fb.classList.add('show');
+  const room = parseInt(qid.replace('r','').split('q')[0]);
+  if(!roomOpenAnswered[room]) roomOpenAnswered[room]=0;
+  roomOpenAnswered[room]++;
+  checkRoomProgress(room);
+}
+
+const ROOM_MC_COUNT = {1:2, 2:2, 3:2, 4:2, 5:3};
+const ROOM_OPEN_COUNT = {1:1, 2:1, 3:1, 4:1, 5:1};
+
+function checkRoomProgress(room){
+  const mc = roomMCAnswered[room]||0;
+  const open = roomOpenAnswered[room]||0;
+  if(mc >= ROOM_MC_COUNT[room] && open >= ROOM_OPEN_COUNT[room]){
+    const unlock = document.getElementById('r'+room+'-unlock');
+    if(unlock) unlock.style.display='block';
+    if(!keysFound.includes(KEYS[room-1])) keysFound.push(KEYS[room-1]);
+    updateKeysBar();
+  }
+}
+
+function updateKeysBar(){
+  const bar = document.getElementById('keys-bar');
+  const disp = document.getElementById('keys-display');
+  if(keysFound.length>0){
+    bar.style.display='block';
+    disp.innerHTML = keysFound.map(k=>'<span class="key-badge"><i class="ti ti-key" aria-hidden="true" style="font-size:11px"></i>'+k+'</span>').join('');
+  }
+}
+
+function nextRoom(n){
+  document.getElementById('room-'+currentRoom).classList.remove('active');
+  currentRoom = n;
+  document.getElementById('room-'+n).classList.add('active');
+  updateDots();
+  window.scrollTo(0,0);
+}
+
+function showFinal(){
+  document.getElementById('room-5').classList.remove('active');
+  document.getElementById('room-final').classList.add('active');
+  document.getElementById('prog-label').textContent='Completato!';
+  for(let i=1;i<=5;i++){
+    const dot=document.getElementById('dot-'+i);
+    if(dot) dot.className='prog-dot done';
+  }
+  const pct = totalMC>0 ? Math.round((score/totalMC)*100) : 0;
+  document.getElementById('final-pct').textContent=pct+'%';
+  document.getElementById('final-sub').textContent=score+' corrette su '+totalMC+' domande chiuse';
+  document.getElementById('fn-correct').textContent=score;
+  document.getElementById('fn-keys').textContent=keysFound.length;
+  let msg='', mc='#444441';
+  if(pct>=80){msg='Ottima comprensione del testo e del contesto. Sai muoverti tra l\'analisi letteraria e la riflessione filosofica con sicurezza.';mc='#085041';}
+  else if(pct>=55){msg='Buona base. Alcune sfumature del testo — soprattutto su linguaggio e struttura — meritano un approfondimento ulteriore.';mc='#633806';}
+  else{msg='Rileggi le schede di feedback: le risposte sbagliate nascondono le chiavi interpretative più importanti dell\'opera.';mc='#712B13';}
+  const msgEl=document.getElementById('final-msg');
+  msgEl.textContent=msg; msgEl.style.color=mc;
+  const fk=document.getElementById('final-keys');
+  fk.innerHTML=keysFound.map(k=>'<span class="key-badge"><i class="ti ti-key" aria-hidden="true" style="font-size:11px"></i>'+k+'</span>').join('');
+}
+
+function restartGame(){
+  currentRoom=1; score=0; totalMC=0; keysFound=[];
+  roomMCAnswered={}; roomOpenAnswered={}; roomMCCorrect={};
+  document.querySelectorAll('.room').forEach(r=>r.classList.remove('active'));
+  document.getElementById('room-1').classList.add('active');
+  document.getElementById('keys-bar').style.display='none';
+  document.getElementById('keys-display').innerHTML='';
+  initDots();
+  document.getElementById('prog-label').textContent='Stanza 1 di 5';
+  document.querySelectorAll('.opt').forEach(o=>{o.disabled=false;o.className='opt';});
+  document.querySelectorAll('.fb').forEach(f=>{f.className='fb';});
+  document.querySelectorAll('.open-inp').forEach(i=>{i.disabled=false;i.value='';});
+  document.querySelectorAll('.open-fb').forEach(f=>{f.classList.remove('show');});
+  document.querySelectorAll('[id$="-unlock"]').forEach(u=>u.style.display='none');
+  document.querySelectorAll('.btn').forEach(b=>b.disabled=false);
+  document.querySelectorAll('.fb-extra').forEach(e=>e.style.display='none');
+  window.scrollTo(0,0);
+}
+</script>
